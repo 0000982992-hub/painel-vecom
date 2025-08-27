@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel de Controle Completo - VECOM-25</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .status-indicator { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; }
+        .status-ok { background-color: #34d399; }
+        .status-warn { background-color: #f59e0b; }
+        .status-danger { background-color: #ef4444; }
+        .main-panel { display: none; }
+        .main-panel.active { display: block; }
+        .tab-btn { padding: 8px 16px; border-radius: 6px; font-weight: 500; cursor: pointer; transition: background-color 0.2s, color 0.2s; }
+        .tab-btn.active { background-color: #f59e0b; color: #1a202c; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        /* Estilo para o botão de upload customizado */
+        .upload-area { border: 2px dashed #4a5568; padding: 1rem; text-align: center; cursor: pointer; transition: background-color 0.2s; }
+        .upload-area:hover { background-color: #2d3748; }
+        .upload-area input[type="file"] { display: none; }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-200 flex h-screen overflow-hidden">
+
+    <!-- Barra Lateral de Navegação -->
+    <aside class="w-24 bg-gray-900/80 backdrop-blur-sm p-4 flex flex-col items-center space-y-6 border-r border-gray-700">
+        <div class="text-yellow-400 font-bold text-lg">VECOM-25</div>
+        <nav class="flex flex-col space-y-4 items-center flex-grow">
+            <button data-panel="mapa" class="nav-btn p-3 rounded-lg bg-gray-700 text-yellow-400" title="Mapa do Ambiente"><i data-lucide="map"></i></button>
+            <button data-panel="diagnostico" class="nav-btn p-3 rounded-lg hover:bg-gray-700" title="Diagnóstico e Câmeras"><i data-lucide="camera"></i></button>
+            <button data-panel="piloto" class="nav-btn p-3 rounded-lg hover:bg-gray-700" title="Piloto Automático"><i data-lucide="navigation"></i></button>
+            <button data-panel="braco" class="nav-btn p-3 rounded-lg hover:bg-gray-700" title="Braço Ergonômico"><i data-lucide="move-3d"></i></button>
+            <button data-panel="servicedesk" class="nav-btn p-3 rounded-lg hover:bg-gray-700" title="Service Desk"><i data-lucide="life-buoy"></i></button>
+            <button data-panel="comunicacao" class="nav-btn p-3 rounded-lg hover:bg-gray-700" title="Comunicação"><i data-lucide="message-square"></i></button>
+            <button data-panel="treinamento" class="nav-btn p-3 rounded-lg hover:bg-gray-700" title="Treinamento"><i data-lucide="book-open"></i></button>
+        </nav>
+        <div class="flex flex-col items-center space-y-4">
+            <button id="admin-btn" class="p-3 rounded-lg hover:bg-gray-700" title="Modo Administrador"><i data-lucide="user-cog"></i></button>
+        </div>
+    </aside>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-1 flex flex-col">
+        <!-- Barra Superior de Status -->
+        <header class="bg-gray-800/50 p-4 flex justify-between items-center border-b border-gray-700">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-2">
+                <div id="proximity-status" class="flex items-center text-sm"><span class="status-indicator status-ok"></span>Proximidade: OK</div>
+                <div id="overload-status" class="flex items-center text-sm"><span class="status-indicator status-ok"></span>Sobrecarga: OK</div>
+                <div id="heat-status" class="flex items-center text-sm"><span class="status-indicator status-ok"></span>Aquecimento: Normal</div>
+                <div id="admin-mode-status" class="flex items-center text-sm hidden"><span class="status-indicator status-warn"></span>Modo Admin Ativo</div>
+            </div>
+            <div class="flex items-center space-x-6">
+                <div class="flex items-center">
+                    <span id="battery-level-text" class="mr-2 font-semibold">98%</span>
+                    <div class="w-8 h-4 border-2 border-gray-500 rounded flex items-center p-0.5">
+                        <div id="battery-level-bar" class="h-full bg-green-500 rounded-sm" style="width: 98%;"></div>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <div id="time" class="font-semibold text-lg">19:29:00</div>
+                    <div id="date" class="text-xs text-gray-400">21/08/2025</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Painéis de Conteúdo -->
+        <div class="flex-1 p-6 overflow-y-auto">
+            <!-- PAINEL: MAPA DO AMBIENTE -->
+            <div id="mapa-panel" class="main-panel active">
+                <h2 class="text-2xl font-bold mb-4 text-yellow-400">Mapa do Ambiente</h2>
+                <div class="bg-gray-800 rounded-lg p-4 h-[calc(100vh-200px)] flex flex-col items-center justify-center">
+                    <img id="map-image" src="https://placehold.co/800x600/1f2937/4b5563?text=Mapa+do+Armazém" class="max-w-full max-h-[80%] rounded-lg mb-4" alt="Mapa do Armazém">
+                    <label for="map-upload" class="bg-yellow-500 hover:bg-yellow-600 text-gray-900 font-bold py-2 px-4 rounded cursor-pointer">
+                        Carregar Novo Mapa
+                    </label>
+                    <input type="file" id="map-upload" class="hidden" accept="image/*">
+                </div>
+            </div>
+
+            <!-- PAINEL: DIAGNÓSTICO E CÂMERAS -->
+            <div id="diagnostico-panel" class="main-panel">
+                <h2 class="text-2xl font-bold mb-4 text-yellow-400">Diagnóstico e Câmeras</h2>
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2">
+                        <h3 class="text-lg font-semibold mb-2">Monitoramento das Câmeras</h3>
+                        <div class="grid grid-cols-2 gap-4 bg-gray-800 p-4 rounded-lg">
+                            <div class="aspect-video bg-black rounded flex items-center justify-center relative group">
+                                <img id="cam1-img" src="https://placehold.co/400x225/000/FFF?text=Câmera+Frontal" class="max-w-full max-h-full rounded">
+                                <label for="cam1-upload" class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"><i data-lucide="upload"></i></label><input type="file" id="cam1-upload" class="hidden" accept="image/*">
+                            </div>
+                            <div class="aspect-video bg-black rounded flex items-center justify-center relative group">
+                                <img id="cam2-img" src="https://placehold.co/400x225/000/FFF?text=Câmera+Traseira" class="max-w-full max-h-full rounded">
+                                <label for="cam2-upload" class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"><i data-lucide="upload"></i></label><input type="file" id="cam2-upload" class="hidden" accept="image/*">
+                            </div>
+                            <div class="aspect-video bg-black rounded flex items-center justify-center relative group">
+                                <img id="cam3-img" src="https://placehold.co/400x225/000/FFF?text=Câmera+Esquerda" class="max-w-full max-h-full rounded">
+                                <label for="cam3-upload" class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"><i data-lucide="upload"></i></label><input type="file" id="cam3-upload" class="hidden" accept="image/*">
+                            </div>
+                            <div class="aspect-video bg-black rounded flex items-center justify-center relative group">
+                                <img id="cam4-img" src="https://placehold.co/400x225/000/FFF?text=Câmera+Direita" class="max-w-full max-h-full rounded">
+                                <label for="cam4-upload" class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"><i data-lucide="upload"></i></label><input type="file" id="cam4-upload" class="hidden" accept="image/*">
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-semibold mb-2">Status Detalhado</h3>
+                        <div class="bg-gray-800 p-4 rounded-lg space-y-3">
+                            <div class="flex justify-between items-center bg-gray-700 p-3 rounded"><span>Status:</span> <span id="diag-status" class="font-semibold text-green-400">Parado</span></div>
+                            <div class="flex justify-between items-center bg-gray-700 p-3 rounded"><span>Velocidade:</span> <span id="diag-speed" class="font-semibold">0.0 km/h</span></div>
+                            <div class="flex justify-between items-center bg-gray-700 p-3 rounded"><span>Temp. Motor:</span> <span id="diag-temp" class="font-semibold">45 °C</span></div>
+                            <div class="flex justify-between items-center bg-gray-700 p-3 rounded"><span>Carga Atual:</span> <span id="diag-load" class="font-semibold">0 kg</span></div>
+                            <div class="flex justify-between items-center bg-gray-700 p-3 rounded"><span>Próxima Manut.:</span> <span class="font-semibold">250 horas</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAINEL: PILOTO AUTOMÁTICO -->
+            <div id="piloto-panel" class="main-panel">
+                <h2 class="text-2xl font-bold mb-4 text-yellow-400">Piloto Automático (AGV)</h2>
+                <div class="bg-gray-800 rounded-lg p-6">
+                    <h3 class="text-lg font-semibold mb-4">Rotas Pré-definidas</h3>
+                    <div class="space-y-3">
+                        <div class="bg-gray-700 p-4 rounded-lg flex justify-between items-center"><span>Almoxarifado ➔ Linha de Corte 1</span><button class="bg-green-600 hover:bg-green-700 px-4 py-2 rounded-md font-semibold">Iniciar</button></div>
+                        <div class="bg-gray-700 p-4 rounded-lg flex justify-between items-center"><span>Linha de Corte 1 ➔ Área de Descarte</span><button class="bg-green-600 hover:bg-green-700 px-4 py-2 rounded-md font-semibold">Iniciar</button></div>
+                        <div class="bg-gray-700 p-4 rounded-lg flex justify-between items-center"><span>Ponto de Recarga ➔ Almoxarifado</span><button class="bg-green-600 hover:bg-green-700 px-4 py-2 rounded-md font-semibold">Iniciar</button></div>
+                    </div>
+                    <div class="mt-6 border-t border-gray-700 pt-4"><h3 class="text-lg font-semibold">Status da Rota Atual</h3><p id="route-status" class="text-gray-400 mt-2">Nenhuma rota ativa.</p></div>
+                </div>
+            </div>
+
+            <!-- PAINEL: BRAÇO ERGONÔMICO -->
+            <div id="braco-panel" class="main-panel">
+                <h2 class="text-2xl font-bold mb-4 text-yellow-400">Controle do Braço Ergonômico</h2>
+                <div class="bg-gray-800 rounded-lg p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <h3 class="text-lg font-semibold mb-4">Controles Manuais</h3>
+                        <div class="space-y-4">
+                            <div><label for="elevacao" class="block mb-1 text-sm">Elevação</label><input type="range" id="elevacao" min="0" max="100" value="50" class="w-full"></div>
+                            <div><label for="extensao" class="block mb-1 text-sm">Extensão</label><input type="range" id="extensao" min="0" max="100" value="20" class="w-full"></div>
+                            <div><label for="rotacao" class="block mb-1 text-sm">Rotação</label><input type="range" id="rotacao" min="0" max="360" value="180" class="w-full"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-semibold mb-4">Modos e Configurações</h3>
+                        <div class="flex items-center justify-between bg-gray-700 p-4 rounded-lg">
+                            <span class="font-medium">Modo "Zero-Gravidade"</span>
+                            <label class="inline-flex items-center cursor-pointer"><input type="checkbox" value="" class="sr-only peer" checked><div class="relative w-11 h-6 bg-gray-600 rounded-full peer peer-focus:ring-4 peer-focus:ring-yellow-800 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:start-[2px] after:bg-white after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-yellow-500"></div></label>
+                        </div>
+                        <div class="mt-4"><button class="w-full bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-md font-semibold">Calibrar Garra</button></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAINEL: SERVICE DESK -->
+            <div id="servicedesk-panel" class="main-panel">
+                <h2 class="text-2xl font-bold mb-4 text-yellow-400">Service Desk</h2>
+                <div class="bg-gray-800 rounded-lg p-6">
+                    <div class="flex space-x-4 border-b border-gray-700 mb-4">
+                        <button class="tab-btn active" data-tab="abrir-chamado">Abrir Chamado</button>
+                        <button class="tab-btn" data-tab="recebidos">Chamados Recebidos</button>
+                    </div>
+                    <div id="abrir-chamado-content" class="tab-content active">
+                        <form>
+                            <select class="w-full bg-gray-700 p-2 rounded-md mb-4"><option>Problema Elétrico</option><option>Problema Mecânico</option><option>Erro de Software</option><option>Dúvida Operacional</option></select>
+                            <textarea class="w-full bg-gray-700 p-2 rounded-md mb-4" rows="5" placeholder="Descreva o problema..."></textarea>
+                            <label class="block mb-2 text-sm font-medium">Anexar Foto:</label>
+                            <input type="file" id="ticket-image-upload" accept="image/*" class="block w-full text-sm text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-yellow-500 file:text-gray-900 hover:file:bg-yellow-600 mb-4">
+                            <img id="ticket-image-preview" src="" class="hidden max-h-48 rounded-lg mb-4" alt="Pré-visualização da imagem">
+                            <button type="submit" class="bg-yellow-500 hover:bg-yellow-600 text-gray-900 px-6 py-2 rounded-md font-bold">Enviar Chamado</button>
+                        </form>
+                    </div>
+                    <div id="recebidos-content" class="tab-content">
+                        <div class="space-y-3">
+                            <div class="bg-gray-700 p-4 rounded-lg">
+                                <div class="flex justify-between items-center">
+                                    <div><p class="font-semibold">#2025-08-121: Rota AGV não inicia</p><p class="text-sm text-gray-400">Enviado por: Operador Linha 1</p></div>
+                                    <span class="text-sm font-bold text-yellow-400">Em Análise</span>
+                                </div>
+                                <div class="mt-2 text-sm text-gray-300">"O veículo não sai do lugar ao iniciar a rota para a Linha 1. Painel não mostra erro."</div>
+                            </div>
+                            <div class="bg-gray-700 p-4 rounded-lg">
+                                <div class="flex justify-between items-center">
+                                    <div><p class="font-semibold">#2025-08-119: Braço não calibra</p><p class="text-sm text-gray-400">Enviado por: Manutenção</p></div>
+                                    <span class="text-sm font-bold text-green-400">Concluído</span>
+                                </div>
+                                <div class="mt-2 text-sm text-gray-300">"Anexo foto do sensor de posição que estava desalinhado. Problema resolvido após ajuste."</div>
+                                <img src="https://placehold.co/200x150/4b5563/FFFFFF?text=Foto+do+Sensor" class="mt-2 rounded-lg" alt="Foto do anexo">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAINEL: COMUNICAÇÃO -->
+            <div id="comunicacao-panel" class="main-panel">
+                <h2 class="text-2xl font-bold mb-4 text-yellow-400">Comunicação (Chat)</h2>
+                <div class="bg-gray-800 rounded-lg h-[calc(100vh-200px)] flex flex-col">
+                    <div class="p-4 border-b border-gray-700"><h3 class="font-semibold">Canal: #manutencao</h3></div>
+                    <div id="chat-messages" class="flex-1 p-4 space-y-4 overflow-y-auto">
+                        <div class="flex items-start gap-3"><div class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center font-bold text-sm">MT</div><div><p class="font-semibold text-blue-400">Mariana (Técnica)</p><div class="bg-gray-700 p-3 rounded-lg mt-1"><p>Equipe, a VECOM-25 da Linha 2 está reportando um alerta de aquecimento. Alguém pode verificar?</p></div><p class="text-xs text-gray-500 mt-1">19:15</p></div></div>
+                        <div class="flex items-start gap-3 justify-end"><div><p class="font-semibold text-green-400 text-right">Você</p><div class="bg-green-800 p-3 rounded-lg mt-1"><p>Recebido. Estou a caminho para verificar o diagnóstico.</p></div><p class="text-xs text-gray-500 mt-1 text-right">19:16</p></div><div class="w-8 h-8 rounded-full bg-green-600 flex items-center justify-center font-bold text-sm">OP</div></div>
+                    </div>
+                    <div class="p-4 border-t border-gray-700"><div class="flex items-center bg-gray-700 rounded-lg"><input id="chat-input" type="text" placeholder="Digite sua mensagem..." class="bg-transparent w-full p-3 focus:outline-none"><button id="send-btn" class="p-3 text-yellow-400 hover:text-yellow-300"><i data-lucide="send"></i></button></div></div>
+                </div>
+            </div>
+
+            <!-- PAINEL: TREINAMENTO -->
+            <div id="treinamento-panel" class="main-panel">
+                <h2 class="text-2xl font-bold mb-4 text-yellow-400">Campo de Treinamento</h2>
+                <div class="bg-gray-800 rounded-lg p-6">
+                    <h3 class="text-lg font-semibold mb-2">Dúvidas Frequentes (FAQ)</h3>
+                    <ul class="list-disc list-inside space-y-2 text-gray-300">
+                        <li>Como iniciar uma rota pré-definida?</li>
+                        <li>O que fazer em caso de alerta de sobrecarga?</li>
+                        <li>Como funciona o modo "Zero-Gravidade"?</li>
+                        <li>Procedimento para troca de bateria.</li>
+                    </ul>
+                    <button class="mt-6 bg-gray-700 hover:bg-gray-600 px-6 py-2 rounded-md font-semibold">Ver Manual Completo</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        lucide.createIcons();
+
+        // --- LÓGICA DE NAVEGAÇÃO E TABS ---
+        const navButtons = document.querySelectorAll('.nav-btn');
+        const mainPanels = document.querySelectorAll('.main-panel');
+        const tabButtons = document.querySelectorAll('.tab-btn');
+        const tabContents = document.querySelectorAll('.tab-content');
+
+        navButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                navButtons.forEach(b => b.classList.remove('bg-gray-700', 'text-yellow-400'));
+                mainPanels.forEach(p => p.classList.remove('active'));
+                btn.classList.add('bg-gray-700', 'text-yellow-400');
+                document.getElementById(btn.dataset.panel + '-panel').classList.add('active');
+            });
+        });
+
+        tabButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                tabButtons.forEach(b => b.classList.remove('active'));
+                tabContents.forEach(c => c.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById(btn.dataset.tab + '-content').classList.add('active');
+            });
+        });
+        
+        // --- LÓGICA DE UPLOAD DE IMAGENS ---
+        function setupImageUpload(inputId, imgId) {
+            const uploadInput = document.getElementById(inputId);
+            const previewImg = document.getElementById(imgId);
+            uploadInput.addEventListener('change', (event) => {
+                const file = event.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        previewImg.src = e.target.result;
+                        previewImg.classList.remove('hidden');
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+        setupImageUpload('map-upload', 'map-image');
+        setupImageUpload('cam1-upload', 'cam1-img');
+        setupImageUpload('cam2-upload', 'cam2-img');
+        setupImageUpload('cam3-upload', 'cam3-img');
+        setupImageUpload('cam4-upload', 'cam4-img');
+        setupImageUpload('ticket-image-upload', 'ticket-image-preview');
+
+        // --- LÓGICA DO CHAT ---
+        const chatInput = document.getElementById('chat-input');
+        const sendBtn = document.getElementById('send-btn');
+        const chatMessages = document.getElementById('chat-messages');
+
+        function sendMessage() {
+            const messageText = chatInput.value.trim();
+            if (messageText === '') return;
+            const time = new Date().toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'});
+            const messageHTML = `<div class="flex items-start gap-3 justify-end"><div><p class="font-semibold text-green-400 text-right">Você</p><div class="bg-green-800 p-3 rounded-lg mt-1"><p>${messageText}</p></div><p class="text-xs text-gray-500 mt-1 text-right">${time}</p></div><div class="w-8 h-8 rounded-full bg-green-600 flex items-center justify-center font-bold text-sm">OP</div></div>`;
+            chatMessages.innerHTML += messageHTML;
+            chatInput.value = '';
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+        sendBtn.addEventListener('click', sendMessage);
+        chatInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') sendMessage(); });
+
+        // --- ATUALIZAÇÃO DE HORA E DATA ---
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('time').textContent = now.toLocaleTimeString('pt-BR');
+            document.getElementById('date').textContent = now.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        }, 1000);
+
+        // --- SIMULAÇÃO DE STATUS ---
+        let battery = 98.0, isMoving = false, speed = 0.0, temp = 45, load = 0;
+        setInterval(() => {
+            battery -= 0.01; if (battery < 0) battery = 100;
+            document.getElementById('battery-level-text').textContent = `${Math.round(battery)}%`;
+            const bar = document.getElementById('battery-level-bar');
+            bar.style.width = `${battery}%`;
+            bar.className = 'h-full rounded-sm ';
+            if (battery < 20) bar.classList.add('bg-red-500'); else if (battery < 50) bar.classList.add('bg-yellow-500'); else bar.classList.add('bg-green-500');
+        }, 5000);
+        setInterval(() => {
+            ['proximity', 'overload', 'heat'].forEach(id => {
+                const el = document.getElementById(`${id}-status`), indicator = el.querySelector('.status-indicator'), text = el.childNodes[1], r = Math.random();
+                indicator.className = 'status-indicator';
+                if (r < 0.95) { indicator.classList.add('status-ok'); text.textContent = `${id.charAt(0).toUpperCase() + id.slice(1)}: ${id === 'heat' ? 'Normal' : 'OK'}`; }
+                else if (r < 0.99) { indicator.classList.add('status-warn'); text.textContent = `${id.charAt(0).toUpperCase() + id.slice(1)}: Alerta`; }
+                else { indicator.classList.add('status-danger'); text.textContent = `${id.charAt(0).toUpperCase() + id.slice(1)}: Perigo`; }
+            });
+        }, 3000);
+        setInterval(() => {
+            isMoving = Math.random() > 0.5;
+            const statusEl = document.getElementById('diag-status');
+            if(isMoving) { speed = (Math.random() * 5).toFixed(1); temp += Math.random()*2-1; statusEl.textContent = 'Em Movimento'; statusEl.className = 'font-semibold text-yellow-400'; }
+            else { speed = 0.0; temp > 45 ? temp -= 0.5 : temp = 45; statusEl.textContent = 'Parado'; statusEl.className = 'font-semibold text-green-400'; }
+            load = Math.round(Math.random() * 400);
+            document.getElementById('diag-speed').textContent = `${speed} km/h`;
+            document.getElementById('diag-temp').textContent = `${temp.toFixed(1)} °C`;
+            document.getElementById('diag-load').textContent = `${load} kg`;
+        }, 2500);
+
+        // --- MODO ADMINISTRADOR ---
+        const adminBtn = document.getElementById('admin-btn');
+        const adminStatus = document.getElementById('admin-mode-status');
+        let isAdmin = false;
+        adminBtn.addEventListener('click', () => {
+            if (isAdmin) { isAdmin = false; adminStatus.classList.add('hidden'); alert('Modo Administrador desativado.'); }
+            else { const pass = prompt('Digite a senha de administrador:'); if (pass === 'admin123') { isAdmin = true; adminStatus.classList.remove('hidden'); alert('Modo Administrador ativado.'); } else if(pass !== null) { alert('Senha incorreta.'); } }
+        });
+    </script>
+</body>
+</html>
